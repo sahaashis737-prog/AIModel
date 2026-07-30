@@ -1,0 +1,377 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.io.*;
+import java.util.ArrayList;
+
+public class SubscriptionGUI extends JFrame implements ActionListener {
+
+    private ArrayList<AIModel> plans = new ArrayList<>();
+
+    private JTextField tfModelName;
+    private JTextField tfPrice;
+    private JTextField tfParams;
+    private JTextField tfContext;
+    private JTextField tfPromptsOrSlots;
+    private JTextField tfIndex;
+    private JTextField tfPromptText;
+    private JTextField tfResponseLength;
+    private JTextField tfMemberName;
+
+    private JTextArea displayArea;
+
+    private JButton btnAddPersonal;
+    private JButton btnAddPro;
+    private JButton btnDisplayAll;
+    private JButton btnClear;
+    private JButton btnGivePrompt;
+    private JButton btnAddMember;
+    private JButton btnRemoveMember;
+    private JButton btnCheckType;
+    private JButton btnExport;
+    private JButton btnLoad;
+
+    public SubscriptionGUI() {
+        setTitle("AI Subscription Management System");
+        setSize(800, 700);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout(10, 10));
+
+        JPanel topPanel = new JPanel(new GridLayout(0, 2, 5, 5));
+        topPanel.setBorder(BorderFactory.createTitledBorder("Plan Details"));
+
+        topPanel.add(new JLabel("Model Name:"));
+        tfModelName = new JTextField();
+        topPanel.add(tfModelName);
+
+        topPanel.add(new JLabel("Price (NPR/1L tokens):"));
+        tfPrice = new JTextField();
+        topPanel.add(tfPrice);
+
+        topPanel.add(new JLabel("Parameter Count (Billions):"));
+        tfParams = new JTextField();
+        topPanel.add(tfParams);
+
+        topPanel.add(new JLabel("Context Window:"));
+        tfContext = new JTextField();
+        topPanel.add(tfContext);
+
+        topPanel.add(new JLabel("Prompts Quota / Team Slots:"));
+        tfPromptsOrSlots = new JTextField();
+        topPanel.add(tfPromptsOrSlots);
+
+        btnAddPersonal = new JButton("Add Personal Plan");
+        btnAddPersonal.addActionListener(this);
+        topPanel.add(btnAddPersonal);
+
+        btnAddPro = new JButton("Add Pro Plan");
+        btnAddPro.addActionListener(this);
+        topPanel.add(btnAddPro);
+
+        add(topPanel, BorderLayout.NORTH);
+
+        JPanel midPanel = new JPanel(new GridLayout(0, 2, 5, 5));
+        midPanel.setBorder(BorderFactory.createTitledBorder("Plan Interaction"));
+
+        midPanel.add(new JLabel("Index:"));
+        tfIndex = new JTextField();
+        midPanel.add(tfIndex);
+
+        midPanel.add(new JLabel("Prompt Text:"));
+        tfPromptText = new JTextField();
+        midPanel.add(tfPromptText);
+
+        midPanel.add(new JLabel("Response Length (tokens):"));
+        tfResponseLength = new JTextField();
+        midPanel.add(tfResponseLength);
+
+        midPanel.add(new JLabel("Team Member Name:"));
+        tfMemberName = new JTextField();
+        midPanel.add(tfMemberName);
+
+        btnGivePrompt = new JButton("Give a Prompt");
+        btnGivePrompt.addActionListener(this);
+        midPanel.add(btnGivePrompt);
+
+        btnAddMember = new JButton("Add Team Member");
+        btnAddMember.addActionListener(this);
+        midPanel.add(btnAddMember);
+
+        btnRemoveMember = new JButton("Remove Team Member");
+        btnRemoveMember.addActionListener(this);
+        midPanel.add(btnRemoveMember);
+
+        btnCheckType = new JButton("Check Plan Type");
+        btnCheckType.addActionListener(this);
+        midPanel.add(btnCheckType);
+
+        add(midPanel, BorderLayout.CENTER);
+
+        JPanel bottomPanel = new JPanel(new BorderLayout(5, 5));
+
+        JPanel controlRow = new JPanel(new FlowLayout());
+        btnDisplayAll = new JButton("Display All");
+        btnDisplayAll.addActionListener(this);
+        controlRow.add(btnDisplayAll);
+
+        btnClear = new JButton("Clear");
+        btnClear.addActionListener(this);
+        controlRow.add(btnClear);
+
+        btnExport = new JButton("Export to File");
+        btnExport.addActionListener(this);
+        controlRow.add(btnExport);
+
+        btnLoad = new JButton("Load From File");
+        btnLoad.addActionListener(this);
+        controlRow.add(btnLoad);
+
+        bottomPanel.add(controlRow, BorderLayout.NORTH);
+
+        displayArea = new JTextArea(10, 60);
+        displayArea.setEditable(false);
+        displayArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        JScrollPane scrollPane = new JScrollPane(displayArea);
+        scrollPane.setBorder(BorderFactory.createTitledBorder("Output"));
+        bottomPanel.add(scrollPane, BorderLayout.CENTER);
+
+        add(bottomPanel, BorderLayout.SOUTH);
+
+        setVisible(true);
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        Object source = e.getSource();
+
+        if (source == btnAddPersonal) {
+            addPersonalPlan();
+        } else if (source == btnAddPro) {
+            addProPlan();
+        } else if (source == btnDisplayAll) {
+            displayAll();
+        } else if (source == btnClear) {
+            clearFields();
+        } else if (source == btnGivePrompt) {
+            givePrompt();
+        } else if (source == btnAddMember) {
+            addTeamMember();
+        } else if (source == btnRemoveMember) {
+            removeTeamMember();
+        } else if (source == btnCheckType) {
+            int idx = getDisplayNumber();
+            if (idx != -1) {
+                checkPlanType(idx);
+            }
+        } else if (source == btnExport) {
+            exportToFile();
+        } else if (source == btnLoad) {
+            loadFromFile();
+        }
+    }
+
+    private int getDisplayNumber() {
+        int index = -1;
+        try {
+            index = Integer.parseInt(tfIndex.getText().trim());
+            if (index < 0 || index >= plans.size()) {
+                JOptionPane.showMessageDialog(this,
+                    "Error: Index out of range. Please enter a value between 0 and " + (plans.size() - 1),
+                    "Index Error", JOptionPane.ERROR_MESSAGE);
+                return -1;
+            }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this,
+                "Error: Invalid input. Please enter a valid integer index.",
+                "Input Error", JOptionPane.ERROR_MESSAGE);
+            return -1;
+        }
+        return index;
+    }
+
+    private void addPersonalPlan() {
+        try {
+            String name = tfModelName.getText().trim();
+            double price = Double.parseDouble(tfPrice.getText().trim());
+            int params = Integer.parseInt(tfParams.getText().trim());
+            String context = tfContext.getText().trim();
+            int prompts = Integer.parseInt(tfPromptsOrSlots.getText().trim());
+
+            PersonalPlan plan = new PersonalPlan(name, price, params, context, prompts);
+            plans.add(plan);
+            displayArea.setText("Personal Plan added successfully at index " + (plans.size() - 1) + ".\n" + plan.display());
+            JOptionPane.showMessageDialog(this, "Personal Plan added successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this,
+                "Error: Please enter valid numeric values for Price, Parameters, and Prompts.",
+                "Input Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void addProPlan() {
+        try {
+            String name = tfModelName.getText().trim();
+            double price = Double.parseDouble(tfPrice.getText().trim());
+            int params = Integer.parseInt(tfParams.getText().trim());
+            String context = tfContext.getText().trim();
+            int slots = Integer.parseInt(tfPromptsOrSlots.getText().trim());
+
+            ProPlan plan = new ProPlan(name, price, params, context, slots);
+            plans.add(plan);
+            displayArea.setText("Pro Plan added successfully at index " + (plans.size() - 1) + ".\n" + plan.display());
+            JOptionPane.showMessageDialog(this, "Pro Plan added successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this,
+                "Error: Please enter valid numeric values for Price, Parameters, and Team Slots.",
+                "Input Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void displayAll() {
+        if (plans.isEmpty()) {
+            displayArea.setText("No plans available.");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < plans.size(); i++) {
+            sb.append("=== Index: ").append(i).append(" ===\n");
+            sb.append(plans.get(i).display()).append("\n\n");
+        }
+        displayArea.setText(sb.toString());
+    }
+
+    private void clearFields() {
+        tfModelName.setText("");
+        tfPrice.setText("");
+        tfParams.setText("");
+        tfContext.setText("");
+        tfPromptsOrSlots.setText("");
+        tfIndex.setText("");
+        tfPromptText.setText("");
+        tfResponseLength.setText("");
+        tfMemberName.setText("");
+        displayArea.setText("");
+    }
+
+    private void givePrompt() {
+        int idx = getDisplayNumber();
+        if (idx == -1) return;
+
+        AIModel model = plans.get(idx);
+        if (model instanceof PersonalPlan) {
+            PersonalPlan pp = (PersonalPlan) model;
+            try {
+                String promptText = tfPromptText.getText().trim();
+                int responseLength = Integer.parseInt(tfResponseLength.getText().trim());
+                String result = pp.givePrompt(promptText, responseLength);
+                displayArea.setText(result);
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this,
+                    "Error: Response length must be a valid integer.",
+                    "Input Error", JOptionPane.ERROR_MESSAGE);
+            }
+        } else {
+            JOptionPane.showMessageDialog(this,
+                "Error: This operation is only available for Personal Plan subscriptions.",
+                "Plan Type Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void addTeamMember() {
+        int idx = getDisplayNumber();
+        if (idx == -1) return;
+
+        AIModel model = plans.get(idx);
+        if (model instanceof ProPlan) {
+            ProPlan pp = (ProPlan) model;
+            String memberName = tfMemberName.getText().trim();
+            String result = pp.addTeamMember(memberName);
+            displayArea.setText(result);
+        } else {
+            JOptionPane.showMessageDialog(this,
+                "Error: Team collaboration is only available for Pro Plan subscriptions.",
+                "Plan Type Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void removeTeamMember() {
+        int idx = getDisplayNumber();
+        if (idx == -1) return;
+
+        AIModel model = plans.get(idx);
+        if (model instanceof ProPlan) {
+            ProPlan pp = (ProPlan) model;
+            String memberName = tfMemberName.getText().trim();
+            String result = pp.removeTeamMember(memberName);
+            displayArea.setText(result);
+        } else {
+            JOptionPane.showMessageDialog(this,
+                "Error: Team management is only available for Pro Plan subscriptions.",
+                "Plan Type Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void checkPlanType(int index) {
+        AIModel model = plans.get(index);
+        String type;
+        if (model instanceof PersonalPlan) {
+            type = "Personal Plan";
+        } else if (model instanceof ProPlan) {
+            type = "Pro Plan";
+        } else {
+            type = "Unknown Plan Type";
+        }
+        JOptionPane.showMessageDialog(this,
+            "Plan at index " + index + " is a: " + type,
+            "Plan Type", JOptionPane.INFORMATION_MESSAGE);
+        displayArea.setText("Plan at index " + index + " is a: " + type);
+    }
+
+    private void exportToFile() {
+        if (plans.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No plans to export.", "Export Error", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try (PrintWriter writer = new PrintWriter(new FileWriter("plans.txt"))) {
+            for (int i = 0; i < plans.size(); i++) {
+                writer.println("=== Index: " + i + " ===");
+                writer.println(plans.get(i).display());
+                writer.println();
+            }
+            JOptionPane.showMessageDialog(this,
+                "Data exported successfully to plans.txt",
+                "Export Success", JOptionPane.INFORMATION_MESSAGE);
+            displayArea.setText("File exported successfully to plans.txt");
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                "Error writing to file: " + ex.getMessage(),
+                "File Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void loadFromFile() {
+        try (BufferedReader reader = new BufferedReader(new FileReader("plans.txt"))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line).append("\n");
+            }
+            displayArea.setText(sb.toString());
+            JOptionPane.showMessageDialog(this,
+                "File loaded successfully!",
+                "Load Success", JOptionPane.INFORMATION_MESSAGE);
+        } catch (FileNotFoundException ex) {
+            JOptionPane.showMessageDialog(this,
+                "Error: File not found. Please export first.",
+                "File Error", JOptionPane.ERROR_MESSAGE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                "Error reading file: " + ex.getMessage(),
+                "File Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new SubscriptionGUI());
+    }
+}
