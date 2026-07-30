@@ -1,0 +1,35 @@
+public class ProPlan extends AIModel {
+
+    private int teamSlots;
+
+    public ProPlan(String modelName, double price, int parameterCount,
+                   String contextWindow, int teamSlots) {
+        super(modelName, price, parameterCount, contextWindow);
+        this.teamSlots = teamSlots;
+    }
+
+    public int getTeamSlots() {
+        return teamSlots;
+    }
+
+    public String addTeamMember(String memberName) {
+        if (teamSlots > 0) {
+            teamSlots--;
+            return "Team member \"" + memberName + "\" added successfully. Slots remaining: " + teamSlots;
+        } else {
+            return "Error: No available team slots. Please upgrade your plan.";
+        }
+    }
+
+    public String removeTeamMember(String memberName) {
+        teamSlots++;
+        return "Team member \"" + memberName + "\" removed. Slots available: " + teamSlots;
+    }
+
+    @Override
+    public String display() {
+        return super.display() + "\n" +
+               "Plan Type: Pro Plan\n" +
+               "Team Slots Available: " + teamSlots;
+    }
+}
