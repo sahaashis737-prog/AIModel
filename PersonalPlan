@@ -1,0 +1,40 @@
+public class PersonalPlan extends AIModel {
+
+    private int promptsRemaining;
+
+    public PersonalPlan(String modelName, double price, int parameterCount,
+                        String contextWindow, int promptsRemaining) {
+        super(modelName, price, parameterCount, contextWindow);
+        this.promptsRemaining = promptsRemaining;
+    }
+
+    public int getPromptsRemaining() {
+        return promptsRemaining;
+    }
+
+    public String purchasePrompts(int additionalPrompts) {
+        if (additionalPrompts < 0) {
+            return "Error: You must enter a positive value or upgrade to a Pro Plan.";
+        }
+        promptsRemaining += additionalPrompts;
+        return "Success: " + additionalPrompts + " prompts added. Remaining quota: " + promptsRemaining;
+    }
+
+    public String givePrompt(String promptText, int outputTokens) {
+        if (promptsRemaining > 0) {
+            promptsRemaining--;
+            return "Prompt Submitted: \"" + promptText + "\"\n" +
+                   "Expected Output Tokens: " + outputTokens + "\n" +
+                   "Prompts Remaining: " + promptsRemaining;
+        } else {
+            return "Error: Monthly prompt quota has been reached. Please purchase more prompts or upgrade.";
+        }
+    }
+
+    @Override
+    public String display() {
+        return super.display() + "\n" +
+               "Plan Type: Personal Plan\n" +
+               "Prompts Remaining: " + promptsRemaining;
+    }
+}
